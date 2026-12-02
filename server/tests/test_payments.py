@@ -168,3 +168,15 @@ def test_random_worlds_keep_the_money_rules(world, clock, monkeypatch, seed):
         rev = world.c.get("/api/operator/stats?days=366", headers=world.op[name]).json()["revenue"]
         assert sum(r["cents"] for r in rev) == sum(rec[3] for rec in mine)
         assert sum(r["passes"] for r in rev) == len(mine)
+
+
+def test_paying_a_paid_purchase_late_just_shows_the_page_again(world, clock, monkeypatch):
+    """A second tap on an old pay link must not answer 'expired' for a purchase that was already paid."""
+    monkeypatch.setenv("KIOSK_PASS_S", str(app_mod.PURCHASE_TTL_S * 4))
+    _, h = world.tablet(world.alpha)
+    games_on(world)
+    pid = buy(world, h).json()["id"]
+    assert pay(world, pid).status_code == 303
+    clock.t += app_mod.PURCHASE_TTL_S + 60
+    assert pay(world, pid).status_code == 303
+    assert world.c.get(f"/api/device/purchases/{pid}", headers=h).json()["status"] == "paid"

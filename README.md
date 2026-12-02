@@ -1,5 +1,7 @@
 # kiosk-fleet-lab
 
+[![CI](https://github.com/Exalt24/kiosk-fleet-lab/actions/workflows/ci.yml/badge.svg)](https://github.com/Exalt24/kiosk-fleet-lab/actions/workflows/ci.yml)
+
 An Android table tablet that runs as a locked kiosk and plays what a master dashboard and each venue's operators send it, including games a customer can pay for from their phone.
 
 ![A tablet pairing with a code, showing operator slides with a QR code and an AI-written Taco Tuesday slide, then a game menu and a game](docs/demo.gif)
@@ -86,7 +88,7 @@ cd server
 python -m pytest -q
 ```
 
-146 tests pass: the schedule table, every API rule, video and payment rules, and seeded random worlds that compare the playlist with a plain model of the rules and check the money rules (a pass never restarts, a purchase belongs to one tablet, revenue lands on the business that took it). `python scripts/mutation_check.py` then breaks the server on purpose, one rule at a time (33 changes), and every one of them has to turn a test red. `python scripts/java_tests.py` runs the tablet's schedule rule against the shared table and tic-tac-toe over thousands of random boards.
+147 tests pass: the schedule table, every API rule, video and payment rules, and seeded random worlds that compare the playlist with a plain model of the rules and check the money rules (a pass never restarts, a purchase belongs to one tablet, revenue lands on the business that took it). `python scripts/mutation_check.py` then breaks the server on purpose, one rule at a time (33 changes), and every one of them has to turn a test red. `python scripts/java_tests.py` runs the tablet's schedule rule against the shared table and tic-tac-toe over thousands of random boards.
 
 The emulator run covers what a server test cannot:
 
