@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+*.db
+.venv/
+android/build/
+*.keystore
+.env
+.secrets/
+docs/_raw_demo.mp4
+docs/_raw_demo2.mp4

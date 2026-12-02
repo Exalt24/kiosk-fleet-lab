@@ -1,0 +1,90 @@
+{
+  "ran_at": "2026-12-02 10:03",
+  "device": "sdk_gphone64_x86_64",
+  "android": "14",
+  "display": "Physical size: 1080x2400\nOverride size: 1024x600",
+  "total_seconds": 329,
+  "all_passed": true,
+  "steps": {
+    "provision: device owner": {
+      "ok": true,
+      "detail": "device owner was already set on this emulator",
+      "seconds": 0.0
+    },
+    "pairing: code read off the tablet screen activates it": {
+      "ok": true,
+      "detail": "code 9P8SDC typed into the operator dashboard API, tablet became device 1",
+      "seconds": 13.7
+    },
+    "kiosk: lock task, Home, Back and Recents do not leave the app": {
+      "ok": true,
+      "detail": "still LOCKED and focused on the app after Home, Back, Recents, Home",
+      "seconds": 7.6
+    },
+    "content: an operator slide appears on the tablet, with its QR code": {
+      "ok": true,
+      "detail": "text slide and its QR code on screen within the sync interval",
+      "seconds": 6.7
+    },
+    "AI: one sentence becomes a finished slide on the tablet": {
+      "ok": true,
+      "detail": "model wrote 'Taco Tuesday Deal', server drew the PNG, tablet showed it",
+      "seconds": 9.1
+    },
+    "master: a reserved slot plays and the operator cannot remove it": {
+      "ok": true,
+      "detail": "reserved slide on screen; the operator's delete answered 404",
+      "seconds": 5.5
+    },
+    "master: blocking an operator slide removes it from the tablet remotely": {
+      "ok": true,
+      "detail": "blocked slide stopped within one sync, then came back when approved",
+      "seconds": 14.4
+    },
+    "fleet: the master dashboard sees the tablet online and what it is playing": {
+      "ok": true,
+      "detail": "online, playing ['Happy hour', 'Network notice', 'Taco Tuesday Deal', 'Network notice']",
+      "seconds": 0.0
+    },
+    "offline: the server goes away, content keeps playing, impressions queue, then arrive exactly once": {
+      "ok": true,
+      "detail": "both slides kept cycling with the server down; 6 queued events arrived after it came back, no duplicates",
+      "seconds": 25.9
+    },
+    "deactivate: the master switches the tablet off and on": {
+      "ok": true,
+      "detail": "tablet showed the switched off screen, then resumed content after reactivation",
+      "seconds": 32.6
+    },
+    "games: a customer plays on the tablet, the master decides which games exist": {
+      "ok": true,
+      "detail": "menu, tic-tac-toe move and reply, idle return to slides, play counted by the server, a master disabled game left the menu",
+      "seconds": 81.3
+    },
+    "payment: a priced game is paid for from a phone, plays for a timed pass and ends by itself": {
+      "ok": true,
+      "detail": "QR code on the tablet, paid on the phone page, game opened, closed by itself when the pass ran out, revenue counted as 1.99",
+      "seconds": 28.2
+    },
+    "video: an operator uploads an MP4 and the tablet plays it": {
+      "ok": true,
+      "detail": "uploaded 21246 bytes of MP4, the tablet downloaded and played it, the screen showed picture content",
+      "seconds": 26.7
+    },
+    "boot: after a reboot the app is back in front with nobody touching it": {
+      "ok": true,
+      "detail": "app focused, playing and locked again after adb reboot, no launch command sent",
+      "seconds": 26.5
+    },
+    "update: the server publishes version 2 and the tablet installs it by itself": {
+      "ok": true,
+      "detail": "versionCode 3 to 4 from the server (sha256 c56c818b1d8b...), app back on screen with content",
+      "seconds": 34.2
+    },
+    "tampered release: a wrong checksum is refused": {
+      "ok": true,
+      "detail": "installed version stayed where the update left it; the app logged checksum mismatch and discarded the file",
+      "seconds": 4.3
+    }
+  }
+}

@@ -1,0 +1,20 @@
+always on	0	0	0	0	0	1796212800	0	1
+before start	1796173200	0	0	0	0	1796169600	0	0
+at start	1796169600	0	0	0	0	1796169600	0	1
+at end is off	0	1796169600	0	0	0	1796169600	0	0
+one second before end	0	1796169600	0	0	0	1796169599	0	1
+weekday only on wednesday	0	0	4	0	0	1796169700	0	1
+weekday only on thursday	0	0	8	0	0	1796169700	0	0
+taco tuesday on a tuesday	0	0	2	660	1260	1796126400	0	1
+taco tuesday just before open	0	0	2	660	1260	1796122740	0	0
+taco tuesday at close is off	0	0	2	660	1260	1796158800	0	0
+taco tuesday on wednesday	0	0	2	660	1260	1796212800	0	0
+happy hour past midnight, late night	0	0	16	1320	120	1796430600	0	1
+happy hour past midnight, friday 23:00	0	0	16	1320	120	1796425200	0	1
+happy hour past midnight, saturday 01:00 belongs to friday	0	0	16	1320	120	1796432400	0	1
+happy hour past midnight, saturday 23:00 is a saturday start	0	0	16	1320	120	1796511600	0	0
+happy hour past midnight, midday	0	0	16	1320	120	1796385600	0	0
+local time ahead 8h pushes into tuesday window	0	0	2	660	1260	1796097600	480	1
+local time ahead 8h still outside	0	0	2	660	1260	1796090400	480	0
+local time behind 5h crosses to previous day	0	0	1	0	0	1796094000	-300	1
+window ends exactly at midnight minute	0	0	0	1200	0	1796255940	0	1

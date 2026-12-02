@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fleet control</title>
+<style>
+  :root { --bg:#f6f7f9; --card:#fff; --ink:#18202b; --mute:#5b6675; --line:#dfe3e8; --accent:#1a5fb4; --ok:#1b7f3b; --bad:#b3261e; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#12161c; --card:#1b212a; --ink:#e8ecf1; --mute:#9aa6b5; --line:#2c3541; --accent:#78aeed; --ok:#5fcf80; --bad:#f2837c; } }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.45 system-ui, sans-serif; }
+  main { max-width:960px; margin:0 auto; padding:16px; }
+  h1 { font-size:20px; margin:0 0 12px; } h2 { font-size:16px; margin:0 0 8px; }
+  section { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:14px; margin-bottom:14px; }
+  input, select, button, textarea { font:inherit; color:inherit; background:var(--bg); border:1px solid var(--line); border-radius:6px; padding:7px 9px; }
+  button { cursor:pointer; background:var(--accent); color:#fff; border-color:var(--accent); }
+  button.plain { background:transparent; color:var(--accent); }
+  .row { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:6px 0; }
+  table { width:100%; border-collapse:collapse; } th, td { text-align:left; padding:6px 8px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { color:var(--mute); font-weight:600; font-size:13px; }
+  .ok { color:var(--ok); } .bad { color:var(--bad); } .mute { color:var(--mute); }
+  .scroll { overflow-x:auto; }
+  #msg { min-height:1.4em; }
+</style>
+</head>
+<body>
+<main>
+  <h1 id="title">Fleet control</h1>
+  <section id="login">
+    <div class="row"><input id="token" type="password" placeholder="Access token" size="36" autocomplete="off">
+    <button id="signin">Sign in</button></div>
+  </section>
+  <div id="msg" class="mute" role="status"></div>
+  <div id="master" hidden></div>
+  <div id="operator" hidden></div>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+let TOKEN = sessionStorage.getItem("token") || "";
+function esc(s) { const d = document.createElement("div"); d.textContent = String(s ?? ""); return d.innerHTML; }
+function say(text, bad) { $("msg").textContent = text; $("msg").className = bad ? "bad" : "mute"; }
+async function api(path, method = "GET", body) {
+  const res = await fetch(path, { method, headers: { "Authorization": "Bearer " + TOKEN, "Content-Type": "application/json" },
+    body: body === undefined ? undefined : JSON.stringify(body) });
+  const data = res.headers.get("content-type")?.includes("json") ? await res.json() : null;
+  if (!res.ok) throw new Error((data && data.detail) ? JSON.stringify(data.detail) : res.statusText);
+  return data;
+}
+async function upload(file, title) {
+  if (!file) throw new Error("Choose a picture or an MP4 first.");
+  if (file.type === "video/mp4") {
+    const res = await fetch(`/api/operator/slides/video?title=${encodeURIComponent(title || file.name)}`, { method: "POST", headers: { "Authorization": "Bearer " + TOKEN }, body: file });
+    if (!res.ok) throw new Error((await res.json()).detail || res.statusText);
+    return;
+  }
+  const b64 = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(",")[1]); r.onerror = no; r.readAsDataURL(file); });
+  await api("/api/operator/slides", "POST", { kind: "image", title: title || file.name, image_b64: b64 });
+}
+function stateCell(d) { const cls = d.state === "active" && d.online ? "ok" : "bad";
+  return `<span class="${cls}">${d.state}${d.state === "active" ? (d.online ? " / online" : " / offline") : ""}</span>`; }
+function playing(d) { return d.playing_now.map(s => esc(s.title) + (s.reserved ? " (reserved)" : s.owner === "master" ? " (network)" : "")).join(", ") || "<span class='mute'>nothing</span>"; }
+
+async function showMaster() {
+  $("master").hidden = false; $("operator").hidden = true; $("title").textContent = "Master control";
+  const [devices, businesses, slides, stats, games] = await Promise.all([api("/api/master/devices"), api("/api/master/businesses"), api("/api/master/slides"), api("/api/master/stats"), api("/api/master/games")]);
+  $("master").innerHTML = `
+    <section><h2>Network</h2><div>${stats.devices.online} of ${stats.devices.total} tablets online. Impressions per business:
+      ${stats.per_business.map(b => esc(b.name) + " " + (b.impressions || 0)).join(", ") || "none yet"}
+      <div class="mute">Games played: ${stats.per_game.map(g => esc(g.game) + " " + g.plays).join(", ") || "none yet"}</div>
+      <div class="mute">Game pass revenue: ${stats.revenue.map(r => esc(r.game) + " $" + (r.cents / 100).toFixed(2) + " (" + r.passes + " passes)").join(", ") || "none yet"}</div></div></section>
+    <section><h2>Games</h2><div class="scroll"><table><tr><th>Game</th><th>On the network</th><th>Price (cents)</th><th></th></tr>
+      ${games.map(g => `<tr><td>${esc(g.title)}</td><td>${g.enabled ? "enabled" : "disabled"}</td><td><input data-price="${g.id}" type="number" min="0" value="${g.price_cents}" style="width:90px"></td>
+      <td><button class="plain" data-gtoggle="${g.id}" data-on="${g.enabled ? 0 : 1}">${g.enabled ? "Disable" : "Enable"}</button><button class="plain" data-gprice="${g.id}">Set price</button></td></tr>`).join("")}</table></div>
+      <div class="mute">A game with a price asks the customer to pay from their phone (a QR code on the tablet) and then plays for a timed pass. Each business also needs its Games switch on.</div></section>
+    <section><h2>Tablets</h2><div class="scroll"><table><tr><th>Tablet</th><th>Business</th><th>State</th><th>Playing now</th><th></th></tr>
+      ${devices.map(d => `<tr><td>${esc(d.label || "#" + d.id)}<div class="mute">${esc(d.table_name)}</div></td><td>${esc(d.business)}</td><td>${stateCell(d)}</td><td>${playing(d)}</td>
+      <td><button class="plain" data-deact="${d.id}" data-on="${d.state === "deactivated" ? 0 : 1}">${d.state === "deactivated" ? "Reactivate" : "Deactivate"}</button></td></tr>`).join("")}</table></div></section>
+    <section><h2>Businesses</h2><div class="scroll"><table><tr><th>Name</th><th>Suspended</th><th>AI tools</th><th>Games</th><th></th></tr>
+      ${businesses.map(b => `<tr><td>${esc(b.name)}</td><td>${b.suspended ? "yes" : "no"}</td><td>${b.features.ai ? "on" : "off"}</td><td>${b.features.games ? "on" : "off"}</td>
+      <td><button class="plain" data-susp="${b.id}" data-on="${b.suspended ? 0 : 1}">${b.suspended ? "Unsuspend" : "Suspend"}</button>
+      <button class="plain" data-ai="${b.id}" data-on="${b.features.ai ? 0 : 1}">${b.features.ai ? "Turn AI off" : "Turn AI on"}</button>
+      <button class="plain" data-gm="${b.id}" data-on="${b.features.games ? 0 : 1}">${b.features.games ? "Turn games off" : "Turn games on"}</button></td></tr>`).join("")}</table></div>
+      <div class="row"><input id="bname" placeholder="New business name"><button id="addbiz">Add business</button></div></section>
+    <section><h2>All slides</h2><div class="scroll"><table><tr><th>Slide</th><th>Owner</th><th>Status</th><th></th></tr>
+      ${slides.map(s => `<tr><td>${esc(s.title)}${s.reserved ? " <b>(reserved)</b>" : ""}</td><td>${s.business_id === null ? "master" : "business " + s.business_id}</td><td>${s.status}</td>
+      <td><button class="plain" data-block="${s.id}" data-to="${s.status === "blocked" ? "approved" : "blocked"}">${s.status === "blocked" ? "Approve" : "Block"}</button>
+      <button class="plain" data-del="${s.id}">Remove</button></td></tr>`).join("")}</table></div>
+      <h2>Push a master slide</h2><div class="row"><input id="mtitle" placeholder="Title"><input id="mbody" placeholder="Text" size="30">
+      <label><input id="mres" type="checkbox"> reserved slot</label><button id="addslide">Push to the whole network</button></div></section>`;
+  $("master").onclick = async (e) => { const t = e.target; try {
+    if (t.dataset.deact) await api(`/api/master/devices/${t.dataset.deact}/deactivate`, "POST", { deactivated: t.dataset.on === "1" });
+    if (t.dataset.susp) await api(`/api/master/businesses/${t.dataset.susp}`, "PATCH", { suspended: t.dataset.on === "1" });
+    if (t.dataset.ai) await api(`/api/master/businesses/${t.dataset.ai}`, "PATCH", { features: { ai: t.dataset.on === "1" } });
+    if (t.dataset.gm) await api(`/api/master/businesses/${t.dataset.gm}`, "PATCH", { features: { games: t.dataset.on === "1" } });
+    if (t.dataset.gtoggle) await api(`/api/master/games/${t.dataset.gtoggle}`, "PATCH", { enabled: t.dataset.on === "1" });
+    if (t.dataset.gprice) await api(`/api/master/games/${t.dataset.gprice}`, "PATCH", { price_cents: parseInt(document.querySelector(`[data-price="${t.dataset.gprice}"]`).value || "0", 10) });
+    if (t.dataset.block) await api(`/api/master/slides/${t.dataset.block}`, "PATCH", { status: t.dataset.to });
+    if (t.dataset.del) await api(`/api/master/slides/${t.dataset.del}`, "DELETE");
+    if (t.id === "addbiz") await api("/api/master/businesses", "POST", { name: $("bname").value });
+    if (t.id === "addslide") await api("/api/master/slides", "POST", { kind: "text", title: $("mtitle").value, body: $("mbody").value, reserved: $("mres").checked });
+    if (t.dataset.deact || t.dataset.susp || t.dataset.ai || t.dataset.gm || t.dataset.gtoggle || t.dataset.gprice || t.dataset.block || t.dataset.del || t.id === "addbiz" || t.id === "addslide") { say("Saved."); showMaster(); }
+  } catch (err) { say(err.message, true); } };
+}
+
+async function showOperator(who) {
+  $("operator").hidden = false; $("master").hidden = true; $("title").textContent = who.business;
+  const [devices, slides, stats] = await Promise.all([api("/api/operator/devices"), api("/api/operator/slides"), api("/api/operator/stats")]);
+  const code = new URLSearchParams(location.search).get("code") || "";
+  $("operator").innerHTML = `
+    <section><h2>Add a tablet</h2><div class="row"><input id="code" placeholder="Code on the tablet" value="${esc(code)}" size="10">
+      <input id="label" placeholder="Name"><input id="tbl" placeholder="Table"><button id="pair">Pair this tablet</button></div></section>
+    <section><h2>Tablets</h2><div class="scroll"><table><tr><th>Tablet</th><th>State</th><th>Playing now</th></tr>
+      ${devices.map(d => `<tr><td>${esc(d.label || "#" + d.id)}<div class="mute">${esc(d.table_name)}</div></td><td>${stateCell(d)}</td><td>${playing(d)}</td></tr>`).join("")}</table></div></section>
+    <section><h2>Your slides</h2><div class="scroll"><table><tr><th>Slide</th><th>Status</th><th></th></tr>
+      ${slides.map(s => `<tr><td>${esc(s.title)}<div class="mute">${esc(s.body)}</div></td><td>${s.status}</td><td><button class="plain" data-del="${s.id}">Remove</button></td></tr>`).join("")}</table></div>
+      <div class="row"><input id="ptitle" placeholder="Title"><input id="pbody" placeholder="Text" size="30"><button id="addslide">Add slide</button></div>
+      <div id="preview" aria-label="Preview of the slide before it is published" style="background:#1b2a41;color:#fff;border-radius:6px;padding:14px;text-align:center;max-width:420px;margin:6px 0"><b id="pvt">Preview</b><div id="pvb" class="mute"></div><img id="pvi" alt="" style="max-width:100%;display:none"></div>
+      <div class="row"><input id="prompt" placeholder="Describe a promotion, e.g. $5 Taco Tuesday" size="40"><button id="gen">Write it for me</button></div>
+      <div class="row"><input id="media" type="file" accept="image/png,image/jpeg,video/mp4" aria-label="Picture, menu or MP4 video"><input id="mediatitle" placeholder="Title"><button id="upload">Upload a picture or video</button></div></section>
+    <section><h2>Last 7 days</h2><div>${stats.revenue.length ? "Game passes: " + stats.revenue.map(r => esc(r.game) + " $" + (r.cents / 100).toFixed(2)).join(", ") + "<br>" : ""}${stats.per_slide.map(s => `${esc(s.title)}: ${s.impressions || 0} views, ${s.qr_scans || 0} scans`).join("<br>") || "No data yet."}</div></section>`;
+  const pv = () => { $("pvt").textContent = $("ptitle").value || "Preview"; $("pvb").textContent = $("pbody").value; };
+  $("ptitle").oninput = pv; $("pbody").oninput = pv;
+  $("media").onchange = () => { const f = $("media").files[0]; const img = $("pvi");
+    if (f && f.type.startsWith("image/")) { img.src = URL.createObjectURL(f); img.style.display = "block"; } else { img.style.display = "none"; } };
+  $("operator").onclick = async (e) => { const t = e.target; try {
+    if (t.id === "pair") await api("/api/operator/devices/activate", "POST", { code: $("code").value, label: $("label").value, table_name: $("tbl").value });
+    if (t.id === "addslide") await api("/api/operator/slides", "POST", { kind: "text", title: $("ptitle").value, body: $("pbody").value });
+    if (t.id === "gen") await api("/api/operator/slides/generate", "POST", { prompt: $("prompt").value });
+    if (t.id === "upload") await upload($("media").files[0], $("mediatitle").value);
+    if (t.dataset.del) await api(`/api/operator/slides/${t.dataset.del}`, "DELETE");
+    if (["pair", "addslide", "gen", "upload"].includes(t.id) || t.dataset.del) { say("Done."); showOperator(who); }
+  } catch (err) { say(err.message, true); } };
+}
+
+async function signIn() {
+  try { const who = await api("/api/me"); sessionStorage.setItem("token", TOKEN); $("login").hidden = true; say("");
+    who.role === "master" ? showMaster() : showOperator(who);
+  } catch (err) { say("That token was not accepted.", true); }
+}
+$("signin").onclick = () => { TOKEN = $("token").value.trim(); signIn(); };
+if (TOKEN) signIn();
+</script>
+</body>
+</html>
