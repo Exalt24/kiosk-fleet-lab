@@ -14,7 +14,7 @@ An Android table tablet that runs as a locked kiosk and plays what a master dash
 
 A venue puts a cheap Android tablet on each table. An operator at the venue promotes its specials on it, and customers can play a game on it. The company that owns the platform controls every tablet at every venue, and its own advertisements cannot be removed by an operator. This repository is the tablet app, the control server and a small dashboard for that arrangement, written to see which parts are hard before anything bigger is built on them.
 
-It covers the tablet side (kiosk lock, pairing, offline play, self-update, QR codes, pictures and video, two games, paying from a phone) and the fleet side (master and operator roles, targeting, reserved slots, blocking, deactivation, per-business statistics and game revenue, an AI promo slide). Subscriptions and a real payment provider are not in it ([Not done](#not-done)).
+It covers the tablet side (kiosk lock, pairing, offline play, self-update, QR codes, pictures and video, two games, paying from a phone) and the fleet side (master and operator roles, targeting, reserved slots, blocking, deactivation, per-business statistics and game revenue, an AI promo slide). Subscriptions are not in it, and payment goes through a stand-in checkout page ([Limits](#limits)).
 
 ## What the tablet does
 
@@ -111,7 +111,7 @@ The emulator run covers what a server test cannot:
 | update | the tablet installs the next version from the server by itself |
 | tamper | a release with a wrong checksum is refused |
 
-## Not done
+## Limits
 
 - **A real payment provider.** The pay page is a stand-in for a hosted checkout, so paying here is a button on a test page. A deployment would put Stripe Checkout behind the same purchase record and let its webhook mark the purchase paid; [api-analytics-hub](https://github.com/Exalt24/api-analytics-hub) has that provider interface, signed webhooks and refunds against Stripe's own mock server. A pass lives in the tablet's memory, so a restart ends it.
 - **Subscriptions, promotional codes and revenue sharing.** Not in this repository.
